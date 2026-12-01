@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#07241C">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.png">
+<title>إذاعة القرآن الكريم</title>
+<style>
+  :root{
+    --bg:#07241C; --panel:#0E3B2D; --line:#2A6B52;
+    --gold:#E9B949; --yellow:#F6D24A; --cream:#F3EBD3; --muted:#9DBFAE;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{height:100%;margin:0}
+  body{
+    background:var(--bg);
+    background-image:url("data:image/svg+xml;utf8,<svg xmlns=%27http://www.w3.org/2000/svg%27 width=%2790%27 height=%2790%27 viewBox=%270 0 90 90%27><g fill=%27none%27 stroke=%27%23E9B949%27 stroke-opacity=%270.07%27 stroke-width=%271.2%27><path d=%27M45 8 L53 30 L76 22 L62 45 L76 68 L53 60 L45 82 L37 60 L14 68 L28 45 L14 22 L37 30 Z%27/></g></svg>");
+    color:var(--cream);
+    font-family:"Noto Naskh Arabic","Amiri","Droid Arabic Naskh",system-ui,sans-serif;
+    display:flex;flex-direction:column;align-items:center;
+    padding:max(24px,env(safe-area-inset-top)) 22px max(24px,env(safe-area-inset-bottom));
+    user-select:none;-webkit-user-select:none;
+  }
+  h1{margin:8px 0 0;font-size:26px;font-weight:700;color:var(--yellow);letter-spacing:0}
+  .sub{margin:4px 0 0;font-size:15px;color:var(--muted)}
+
+  main{flex:1;width:100%;max-width:420px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:26px}
+
+  .stage{position:relative;width:230px;height:230px;display:grid;place-items:center}
+  .ring{position:absolute;inset:0;border-radius:50%;border:2px solid var(--gold);opacity:0;transform:scale(.62)}
+  .playing .ring{animation:wave 2.8s ease-out infinite}
+  .playing .ring:nth-child(2){animation-delay:.93s}
+  .playing .ring:nth-child(3){animation-delay:1.86s}
+  @keyframes wave{0%{opacity:.55;transform:scale(.62)}100%{opacity:0;transform:scale(1)}}
+  @media (prefers-reduced-motion:reduce){.playing .ring{animation:none;opacity:.25;transform:scale(.85)}}
+
+  #play{
+    position:relative;width:148px;height:148px;border-radius:50%;border:0;cursor:pointer;
+    background:radial-gradient(circle at 35% 30%,var(--yellow),var(--gold) 70%);
+    box-shadow:0 0 0 7px var(--panel),0 0 0 9px var(--gold),0 14px 30px rgba(0,0,0,.45);
+    display:grid;place-items:center;color:#0B3B2E;
+    transition:transform .12s ease;
+  }
+  #play:active{transform:scale(.95)}
+  #play:focus-visible{outline:3px solid var(--cream);outline-offset:8px}
+  #play svg{width:60px;height:60px;fill:currentColor}
+  #play .i-pause{display:none}
+  .playing #play .i-play{display:none}
+  .playing #play .i-pause{display:block}
+
+  .now{text-align:center;min-height:74px}
+  #name{font-size:23px;font-weight:700;line-height:1.5}
+  #status{margin-top:4px;font-size:15px;color:var(--muted)}
+  .playing #status{color:var(--yellow)}
+
+  .field{width:100%}
+  label{display:block;font-size:15px;color:var(--muted);margin:0 4px 8px}
+  select{
+    width:100%;appearance:none;-webkit-appearance:none;
+    background:var(--panel) url("data:image/svg+xml;utf8,<svg xmlns=%27http://www.w3.org/2000/svg%27 width=%2720%27 height=%2712%27 viewBox=%270 0 20 12%27><path d=%27M2 2l8 8 8-8%27 fill=%27none%27 stroke=%27%23E9B949%27 stroke-width=%273%27 stroke-linecap=%27round%27 stroke-linejoin=%27round%27/></svg>") no-repeat left 18px center;
+    color:var(--cream);font:inherit;font-size:18px;
+    border:1.5px solid var(--line);border-radius:14px;padding:15px 18px 15px 48px;
+  }
+  select:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+  select option{background:#0E3B2D;color:#F3EBD3}
+
+  .vol{display:flex;align-items:center;gap:14px;width:100%;direction:ltr}
+  .vol svg{width:24px;height:24px;fill:var(--gold);flex:none}
+  input[type=range]{flex:1;-webkit-appearance:none;appearance:none;height:30px;background:transparent;margin:0}
+  input[type=range]::-webkit-slider-runnable-track{height:6px;border-radius:3px;
+    background:linear-gradient(to right,var(--gold) var(--v,80%),var(--line) var(--v,80%))}
+  input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:26px;height:26px;border-radius:50%;
+    background:var(--yellow);border:3px solid var(--bg);margin-top:-10px;box-shadow:0 0 0 2px var(--gold)}
+</style>
+</head>
+<body>
+  <header style="text-align:center">
+    <h1>إذاعة القرآن الكريم</h1>
+    <p class="sub">بثّ مباشر على مدار الساعة</p>
+  </header>
+
+  <main id="app">
+    <div class="stage">
+      <span class="ring"></span><span class="ring"></span><span class="ring"></span>
+      <button id="play" aria-label="تشغيل / إيقاف">
+        <svg class="i-play" viewBox="0 0 24 24"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z"/></svg>
+        <svg class="i-pause" viewBox="0 0 24 24"><rect x="6" y="5" width="4.2" height="14" rx="1.2"/><rect x="13.8" y="5" width="4.2" height="14" rx="1.2"/></svg>
+      </button>
+    </div>
+
+    <div class="now">
+      <div id="name"></div>
+      <div id="status">اضغط للتشغيل</div>
+    </div>
+
+    <div class="field">
+      <label for="station">اختر الإذاعة</label>
+      <select id="station"></select>
+    </div>
+
+    <div class="vol">
+      <svg viewBox="0 0 24 24"><path d="M3 9v6h4l5 4V5L7 9H3zm13.5 3a4.5 4.5 0 0 0-2.5-4v8a4.5 4.5 0 0 0 2.5-4zM14 3.2v2.1a7 7 0 0 1 0 13.4v2.1a9 9 0 0 0 0-17.6z"/></svg>
+      <input id="vol" type="range" min="0" max="100" value="80" aria-label="مستوى الصوت">
+    </div>
+  </main>
+
+  <script src="stations.js"></script>
+  <script>
+  (function(){
+    var S = window.STATIONS;
+    var app = document.getElementById("app");
+    var sel = document.getElementById("station");
+    var nameEl = document.getElementById("name");
+    var statusEl = document.getElementById("status");
+    var playBtn = document.getElementById("play");
+    var vol = document.getElementById("vol");
+
+    var audio = new Audio();
+    audio.preload = "none";
+    var wantPlay = false, retries = 0, retryTimer = null;
+
+    function store(k, v){ try{ localStorage.setItem(k, v); }catch(e){} }
+    function load(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } }
+
+    // تعبئة القائمة
+    S.forEach(function(s, i){
+      var o = document.createElement("option");
+      o.value = i; o.textContent = s.name; sel.appendChild(o);
+    });
+    var cur = parseInt(load("station"), 10);
+    if (isNaN(cur) || cur < 0 || cur >= S.length) cur = 0;
+    sel.value = cur;
+    nameEl.textContent = S[cur].name;
+
+    // الصوت
+    var v0 = parseInt(load("vol"), 10);
+    if (isNaN(v0)) v0 = 80;
+    vol.value = v0; audio.volume = v0 / 100;
+    vol.style.setProperty("--v", v0 + "%");
+    vol.addEventListener("input", function(){
+      audio.volume = vol.value / 100;
+      vol.style.setProperty("--v", vol.value + "%");
+      store("vol", vol.value);
+    });
+
+    function setStatus(t){ statusEl.textContent = t; }
+    function setPlayingUI(on){ app.classList.toggle("playing", on); document.body.classList.toggle("playing", on); }
+
+    // الخدمة الأمامية (تبقي الصوت شغالا والشاشة مطفية)
+    var FS = (window.Capacitor && window.Capacitor.Plugins) ? window.Capacitor.Plugins.ForegroundService : null;
+    var fsOn = false;
+    async function fsStart(){
+      if (!FS) return;
+      try{ if (FS.requestPermissions) await FS.requestPermissions(); }catch(e){}
+      try{
+        await FS.startForegroundService({ id: 7001, title: "إذاعة القرآن الكريم", body: S[cur].name, smallIcon: "ic_stat_radio" });
+        fsOn = true;
+      }catch(e){ console.log("fs start", e); }
+    }
+    async function fsUpdate(){
+      if (!FS || !fsOn) return;
+      try{ await FS.updateForegroundService({ id: 7001, title: "إذاعة القرآن الكريم", body: S[cur].name, smallIcon: "ic_stat_radio" }); }catch(e){}
+    }
+    async function fsStop(){
+      if (!FS || !fsOn) return;
+      try{ await FS.stopForegroundService(); }catch(e){}
+      fsOn = false;
+    }
+
+    // إشعار / شاشة القفل
+    function updateMediaSession(){
+      if (!("mediaSession" in navigator)) return;
+      try{
+        navigator.mediaSession.metadata = new MediaMetadata({ title: S[cur].name, artist: "إذاعة القرآن الكريم" });
+        navigator.mediaSession.setActionHandler("play", start);
+        navigator.mediaSession.setActionHandler("pause", stop);
+      }catch(e){}
+    }
+
+    function start(){
+      wantPlay = true; retries = 0; clearTimeout(retryTimer);
+      setStatus("جارٍ الاتصال…"); setPlayingUI(true);
+      audio.src = S[cur].url;
+      var p = audio.play();
+      if (p && p.catch) p.catch(function(){});
+      updateMediaSession();
+      fsStart();
+    }
+    function stop(){
+      wantPlay = false; clearTimeout(retryTimer);
+      audio.pause(); audio.removeAttribute("src"); audio.load();
+      setPlayingUI(false); setStatus("متوقف");
+      fsStop();
+    }
+
+    playBtn.addEventListener("click", function(){ wantPlay ? stop() : start(); });
+
+    sel.addEventListener("change", function(){
+      cur = parseInt(sel.value, 10);
+      nameEl.textContent = S[cur].name;
+      store("station", cur);
+      if (wantPlay){ start(); fsUpdate(); } else { setStatus("اضغط للتشغيل"); }
+      updateMediaSession();
+    });
+
+    audio.addEventListener("playing", function(){ if (wantPlay){ retries = 0; setStatus("يعمل الآن"); setPlayingUI(true); } });
+    audio.addEventListener("waiting", function(){ if (wantPlay) setStatus("جارٍ التحميل…"); });
+    audio.addEventListener("error", function(){
+      if (!wantPlay) return;
+      if (retries < 4){
+        retries++; setStatus("إعادة المحاولة… (" + retries + ")");
+        retryTimer = setTimeout(function(){
+          if (!wantPlay) return;
+          audio.src = S[cur].url + (S[cur].url.indexOf("?") > -1 ? "&" : "?") + "t=" + Date.now();
+          var p = audio.play(); if (p && p.catch) p.catch(function(){});
+        }, 2500);
+      } else {
+        setStatus("تعذّر الاتصال بهذه الإذاعة، جرّب أخرى");
+      }
+    });
+    // إذا أوقف النظام الصوت من تلقاء نفسه، نعيد التشغيل
+    audio.addEventListener("pause", function(){
+      if (wantPlay && audio.src){
+        setTimeout(function(){ if (wantPlay && audio.paused){ var p = audio.play(); if (p && p.catch) p.catch(function(){}); } }, 400);
+      }
+    });
+    document.addEventListener("visibilitychange", function(){
+      if (wantPlay && audio.paused){ var p = audio.play(); if (p && p.catch) p.catch(function(){}); }
+    });
+
+    // زر الرجوع: نصغّر التطبيق بدل إغلاقه، ليبقى الصوت شغالا
+    var AppPlugin = (window.Capacitor && window.Capacitor.Plugins) ? window.Capacitor.Plugins.App : null;
+    if (AppPlugin && AppPlugin.addListener){
+      AppPlugin.addListener("backButton", function(){ AppPlugin.minimizeApp(); });
+    }
+  })();
+  </script>
+<script>
+if("serviceWorker" in navigator && location.protocol.indexOf("http")===0 && location.hostname!=="localhost"){
+  navigator.serviceWorker.register("sw.js").catch(function(){});
+}
+</script>
+</body>
+</html>
